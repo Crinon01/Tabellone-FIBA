@@ -1,31 +1,9 @@
-========================================================================
- TABELLONE SEGNAPUNTI BASKETBALL FIBA v8 - DEPLOYMENT CLOUD & LOCALE
-========================================================================
+TABELLONE SEGNAPUNTI BASKETBALL FIBA - GUIDA CLOUD v9
 
-FLUSSO D'INGRESSO E AUTENTICAZIONE:
-----------------------------------
-All'apertura del sito apparirà un piccolo riquadro centrale che chiede di scegliere il ruolo:
+1. ACCESSO INIZIALE:
+   - Visitando il sito compare il riquadro di scelta.
+   - Spettatori: Cliccano su 'ENTRA COME SPETTATORE'.
+   - Admin: Inseriscono la password '1234' per accedere alla console.
 
-1. ENTRO COME SPETTATORE (Pulsante Blu):
-   - Porta direttamente alla pagina del Tabellone per Spettatori.
-   - Mostra nomi squadre, punteggi a 7 segmenti LED, cronometro, shot clock 24s/14s,
-     falli di squadra con barre e badge BONUS, timeout e freccia di possesso.
-   - NON MODIFICABILE (Modalità Lettura).
-
-2. ENTRO COME ADMIN (Password: 1234):
-   - Inserendo la password "1234" si accede alla Consolle Amministratore.
-   - Permette di modificare in tempo reale:
-     * Nomi squadre (Casa e Ospiti)
-     * Punteggio (+1, +2, +3, -1)
-     * Cronometro di gara e Quarto (Avvia/Pausa, Reset 10:00/5:00, +/- Quarto)
-     * Shot clock 24s / 14s
-     * Falli di squadra e Timeout
-     * Possesso palla e Colori dello sfondo bicolore
-     * Pulsante Sirena per riprodurre il suono su tutti i dispositivi
-
-SINCRONIZZAZIONE IN TEMPO REALE:
---------------------------------
-Ogni modifica effettuata dall'Admin viene inviata al server host (Render.com),
-che aggiorna lo stato centrale e sincronizza in meno di 500ms tutti i dispositivi
-collegati (sia Admin che Spettatori).
-========================================================================
+2. SINCRONIZZAZIONE REALTIME:
+   - Qualsiasi modifica effettuata dall'Admin aggiorna immediatamente sia il tabellone sul PC sia lo schermo degli spettatori.
