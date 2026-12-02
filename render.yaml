@@ -2,5 +2,5 @@ services:
   - type: web
     name: tabellone-fiba
     env: python
-    buildCommand: pip install -r requirements.txt
+    buildCommand: ""
     startCommand: python server.py
