@@ -460,6 +460,17 @@
             letter-spacing: 2px;
         }
 
+        .team-edit-input {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+            font-size: 16px;
+            width: 100%;
+            font-weight: 700;
+        }
+
         /* MODALE PASSWORD */
         .modal-overlay {
             position: fixed;
@@ -582,7 +593,7 @@
 
             <div class="middle-grid">
                 <div class="sub-box">
-                    <div class="sub-box-title">2° QUARTO</div>
+                    <div class="sub-box-title" id="disp-period-label">2° QUARTO</div>
                     <div class="digital-font period-digital" id="disp-period">2</div>
                 </div>
 
@@ -646,7 +657,7 @@
         <div class="modal-box">
             <h3 style="color: #38bdf8;">Accesso Ufficiali di Campo</h3>
             <p style="font-size: 14px; color: #94a3b8;">Inserisci la password di controllo:</p>
-            <input type="password" id="pass-input" placeholder="Password">
+            <input type="password" id="pass-input" placeholder="Password" onkeyup="if(event.key==='Enter') checkPassword()">
             <button class="btn-ctrl btn-primary" onclick="checkPassword()">Accedi</button>
             <p id="pass-error" style="color: #ef4444; font-size: 13px; display: none;">Password errata!</p>
         </div>
@@ -656,15 +667,31 @@
     <div id="controller-view" class="view-section">
         <div class="ctrl-header">
             <div class="ctrl-title">Console Ufficiali di Campo</div>
-            <button class="btn-ctrl btn-dark" style="max-width: 120px;" onclick="location.hash='#qr'">QR Code</button>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-ctrl btn-dark" style="max-width: 100px; padding: 8px 12px; font-size: 13px;" onclick="location.hash='#qr'">QR Code</button>
+                <button class="btn-ctrl btn-dark" style="max-width: 100px; padding: 8px 12px; font-size: 13px;" onclick="location.hash='#display'">Tabellone</button>
+            </div>
         </div>
 
         <div class="ctrl-grid">
+            <!-- NOMI SQUADRE -->
+            <div class="ctrl-card">
+                <div class="ctrl-card-header">Nomi Squadre</div>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <label style="font-size: 12px; color: #94a3b8;">Squadra Casa:
+                        <input type="text" id="input-home-name" class="team-edit-input" value="VIRTUS BOLOGNA" onchange="updateTeamNames()">
+                    </label>
+                    <label style="font-size: 12px; color: #94a3b8;">Squadra Ospite:
+                        <input type="text" id="input-guest-name" class="team-edit-input" value="OLIMPIA MILANO" onchange="updateTeamNames()">
+                    </label>
+                </div>
+            </div>
+
             <!-- CRONOMETRO DI GARA -->
             <div class="ctrl-card">
                 <div class="ctrl-card-header">Cronometro Principale</div>
                 <div class="btn-group">
-                    <button class="btn-ctrl btn-success" onclick="toggleTimer()">AVVIA / PAUSA</button>
+                    <button class="btn-ctrl btn-success" id="btn-timer-toggle" onclick="toggleTimer()">AVVIA</button>
                     <button class="btn-ctrl btn-dark" onclick="resetTimer(10)">10:00</button>
                     <button class="btn-ctrl btn-dark" onclick="resetTimer(5)">5:00</button>
                 </div>
@@ -691,7 +718,7 @@
 
             <!-- CASA CONTROLLI -->
             <div class="ctrl-card">
-                <div class="ctrl-card-header">Casa: <span id="ctrl-home-name">VIRTUS BOLOGNA</span></div>
+                <div class="ctrl-card-header">Casa: <span id="ctrl-home-name" style="color:#38bdf8;">VIRTUS BOLOGNA</span></div>
                 <div class="btn-group">
                     <button class="btn-ctrl btn-primary" onclick="addScore('home', 1)">+1</button>
                     <button class="btn-ctrl btn-primary" onclick="addScore('home', 2)">+2</button>
@@ -707,7 +734,7 @@
 
             <!-- OSPITI CONTROLLI -->
             <div class="ctrl-card">
-                <div class="ctrl-card-header">Ospiti: <span id="ctrl-guest-name">OLIMPIA MILANO</span></div>
+                <div class="ctrl-card-header">Ospiti: <span id="ctrl-guest-name" style="color:#38bdf8;">OLIMPIA MILANO</span></div>
                 <div class="btn-group">
                     <button class="btn-ctrl btn-primary" onclick="addScore('guest', 1)">+1</button>
                     <button class="btn-ctrl btn-primary" onclick="addScore('guest', 2)">+2</button>
@@ -808,21 +835,41 @@
         }
 
         function renderState() {
+            // Team Names
             document.getElementById('disp-home-name').innerText = gameState.homeName;
             document.getElementById('disp-guest-name').innerText = gameState.guestName;
+            
+            const inHome = document.getElementById('input-home-name');
+            if (inHome && document.activeElement !== inHome) inHome.value = gameState.homeName;
+            
+            const inGuest = document.getElementById('input-guest-name');
+            if (inGuest && document.activeElement !== inGuest) inGuest.value = gameState.guestName;
+
             document.getElementById('ctrl-home-name').innerText = gameState.homeName;
             document.getElementById('ctrl-guest-name').innerText = gameState.guestName;
 
+            // Scores
             document.getElementById('disp-home-score').innerText = gameState.homeScore;
             document.getElementById('disp-guest-score').innerText = gameState.guestScore;
 
+            // Timer
             const m = Math.floor(gameState.mainTime / 60).toString().padStart(2, '0');
             const s = (gameState.mainTime % 60).toString().padStart(2, '0');
             document.getElementById('disp-main-timer').innerText = `${m}:${s}`;
 
+            // Period & Shotclock
+            document.getElementById('disp-period-label').innerText = `${gameState.period}° QUARTO`;
             document.getElementById('disp-period').innerText = gameState.period;
-            document.getElementById('disp-shot-clock').innerText = gameState.shotClock.toFixed(1);
+            document.getElementById('disp-shot-clock').innerText = Number(gameState.shotClock).toFixed(1);
 
+            // Timer Toggle button text
+            const toggleBtn = document.getElementById('btn-timer-toggle');
+            if (toggleBtn) {
+                toggleBtn.innerText = gameState.timerRunning ? 'PAUSA' : 'AVVIA';
+                toggleBtn.className = 'btn-ctrl ' + (gameState.timerRunning ? 'btn-danger' : 'btn-success');
+            }
+
+            // Fouls & Bonus
             document.getElementById('disp-home-fouls').innerText = gameState.homeFouls;
             document.getElementById('disp-guest-fouls').innerText = gameState.guestFouls;
 
@@ -832,24 +879,32 @@
             document.getElementById('home-bonus').className = 'bonus-badge' + (gameState.homeFouls >= 4 ? ' active' : '');
             document.getElementById('guest-bonus').className = 'bonus-badge' + (gameState.guestFouls >= 4 ? ' active' : '');
 
+            // Timeouts
             document.getElementById('disp-home-timeouts').innerText = gameState.homeTimeouts;
             document.getElementById('disp-guest-timeouts').innerText = gameState.guestTimeouts;
+            updateTimeoutPills('home-timeout-pills', gameState.homeTimeouts);
+            updateTimeoutPills('guest-timeout-pills', gameState.guestTimeouts);
 
+            // Possession Arrows
             document.getElementById('arrow-left').className = 'possession-arrow' + (gameState.possession === 'left' ? ' active' : '');
             document.getElementById('arrow-right').className = 'possession-arrow' + (gameState.possession === 'right' ? ' active' : '');
 
+            // Colors
             document.getElementById('panel-home').style.backgroundColor = gameState.homeBg;
             document.getElementById('panel-guest').style.backgroundColor = gameState.guestBg;
             
             const isLightGuest = isColorLight(gameState.guestBg);
             document.getElementById('panel-guest').style.color = isLightGuest ? '#0f172a' : '#ffffff';
 
-            document.getElementById('color-home').value = gameState.homeBg;
-            document.getElementById('color-guest').value = gameState.guestBg;
+            const colH = document.getElementById('color-home');
+            if (colH) colH.value = gameState.homeBg;
+            const colG = document.getElementById('color-guest');
+            if (colG) colG.value = gameState.guestBg;
         }
 
         function updateFoulBars(containerId, fouls) {
             const container = document.getElementById(containerId);
+            if (!container) return;
             const bars = container.querySelectorAll('.foul-bar');
             bars.forEach((bar, index) => {
                 if (index < fouls) bar.classList.add('active');
@@ -857,7 +912,18 @@
             });
         }
 
+        function updateTimeoutPills(containerId, count) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const pills = container.querySelectorAll('.timeout-pill');
+            pills.forEach((pill, index) => {
+                if (index < count) pill.classList.add('active');
+                else pill.classList.remove('active');
+            });
+        }
+
         function isColorLight(hex) {
+            if (!hex) return false;
             const c = hex.replace('#', '');
             const rgb = parseInt(c, 16);
             const r = (rgb >> 16) & 0xff;
@@ -874,7 +940,19 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ state: gameState })
-            }).catch(() => {});
+            }).then(r => r.json()).then(data => {
+                if (data.state) {
+                    Object.assign(gameState, data.state);
+                    renderState();
+                }
+            }).catch(err => console.error("Error sending update:", err));
+        }
+
+        function updateTeamNames() {
+            sendUpdate({
+                homeName: document.getElementById('input-home-name').value.toUpperCase(),
+                guestName: document.getElementById('input-guest-name').value.toUpperCase()
+            });
         }
 
         function sendSirenAction() {
@@ -889,25 +967,35 @@
         function toggleTimer() {
             const running = !gameState.timerRunning;
             sendUpdate({ timerRunning: running });
-            if (running) {
-                if (timerInterval) clearInterval(timerInterval);
-                timerInterval = setInterval(() => {
-                    if (gameState.mainTime > 0) {
-                        gameState.mainTime--;
-                        renderState();
-                    } else {
-                        sendUpdate({ timerRunning: false });
-                        clearInterval(timerInterval);
-                        playSirenSound();
-                    }
-                }, 1000);
+            manageLocalTimer();
+        }
+
+        function manageLocalTimer() {
+            if (gameState.timerRunning) {
+                if (!timerInterval) {
+                    timerInterval = setInterval(() => {
+                        if (gameState.mainTime > 0) {
+                            gameState.mainTime--;
+                            renderState();
+                        } else {
+                            sendUpdate({ timerRunning: false });
+                            clearInterval(timerInterval);
+                            timerInterval = null;
+                            playSirenSound();
+                        }
+                    }, 1000);
+                }
             } else {
-                if (timerInterval) clearInterval(timerInterval);
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
             }
         }
 
         function resetTimer(minutes) {
             sendUpdate({ mainTime: minutes * 60, timerRunning: false });
+            manageLocalTimer();
         }
 
         function resetShotClock(sec) {
@@ -985,31 +1073,41 @@
             }
         }
 
-        // SINCRONIZZAZIONE EVENTI IN REAL TIME VIA SSE
+        // POLLING REALTIME A 500ms PER COMPATIBILITÀ CLOUD TOTALE
+        function pollState() {
+            fetch('/api/state')
+                .then(r => r.json())
+                .then(st => {
+                    Object.assign(gameState, st);
+                    renderState();
+                    manageLocalTimer();
+                })
+                .catch(() => {});
+        }
+
+        // SSE STREAMING CON FALLBACK POLLING
         function connectSSE() {
-            const evtSource = new EventSource('/events');
-            evtSource.onmessage = function(e) {
-                try {
-                    const data = JSON.parse(e.data);
-                    if (data.type === 'sync' && data.state) {
-                        Object.assign(gameState, data.state);
-                        renderState();
-                    } else if (data.state) {
-                        Object.assign(gameState, data.state);
-                        renderState();
-                    } else if (data.action === 'siren') {
-                        playSirenSound();
-                    }
-                } catch(err) {}
-            };
+            try {
+                const evtSource = new EventSource('/events');
+                evtSource.onmessage = function(e) {
+                    try {
+                        const data = JSON.parse(e.data);
+                        if (data.state) {
+                            Object.assign(gameState, data.state);
+                            renderState();
+                            manageLocalTimer();
+                        } else if (data.action === 'siren') {
+                            playSirenSound();
+                        }
+                    } catch(err) {}
+                };
+            } catch(e) {}
         }
 
         window.addEventListener('hashchange', routeView);
         window.addEventListener('load', () => {
-            fetch('/api/state').then(r => r.json()).then(st => {
-                Object.assign(gameState, st);
-                renderState();
-            }).catch(() => renderState());
+            pollState();
+            setInterval(pollState, 500); // Polling ogni 500ms
             connectSSE();
             routeView();
         });
