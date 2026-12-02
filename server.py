@@ -16,7 +16,7 @@ gameState = {
     "guestScore": 2,
     "mainTime": 576, # 9 min 36 sec
     "period": 2,
-    "shotClock": 24.0,
+    "shotClock": 0.0,
     "homeFouls": 0,
     "guestFouls": 0,
     "homeTimeouts": 2,
@@ -30,23 +30,34 @@ gameState = {
 lock = threading.Lock()
 listeners = []
 
-# Master Clock in background per far scorrere il tempo sul server cloud
-def timer_thread_func():
-    global gameState
+def timer_thread_fn():
+    global gameState, listeners
     while True:
         time.sleep(1)
         with lock:
-            if gameState["timerRunning"]:
+            if gameState.get("timerRunning", False):
                 if gameState["mainTime"] > 0:
                     gameState["mainTime"] -= 1
+                    if gameState["shotClock"] > 0.1:
+                        gameState["shotClock"] = round(gameState["shotClock"] - 1.0, 1)
+                    else:
+                        gameState["shotClock"] = 0.0
                 else:
                     gameState["timerRunning"] = False
 
-                if gameState["shotClock"] > 0:
-                    gameState["shotClock"] = max(0.0, round(gameState["shotClock"] - 1.0, 1))
-
-t = threading.Thread(target=timer_thread_func, daemon=True)
-t.start()
+                # Broadcast update
+                payload = json.dumps({"type": "update", "state": gameState}).encode('utf-8')
+                broadcast_bytes = b"data: " + payload + b"\n\n"
+                dead = []
+                for w in listeners:
+                    try:
+                        w.write(broadcast_bytes)
+                        w.flush()
+                    except Exception:
+                        dead.append(w)
+                for d in dead:
+                    if d in listeners:
+                        listeners.remove(d)
 
 class ScoreboardHandler(http.server.SimpleHTTPRequestHandler):
 
@@ -69,10 +80,8 @@ class ScoreboardHandler(http.server.SimpleHTTPRequestHandler):
             with lock:
                 listeners.append(self.wfile)
                 try:
-                    init_payload = f"data: {json.dumps({'type': 'sync', 'state': gameState})}
-
-".encode('utf-8')
-                    self.wfile.write(init_payload)
+                    init_data = json.dumps({'type': 'sync', 'state': gameState}).encode('utf-8')
+                    self.wfile.write(b"data: " + init_data + b"\n\n")
                     self.wfile.flush()
                 except Exception:
                     if self.wfile in listeners:
@@ -83,11 +92,9 @@ class ScoreboardHandler(http.server.SimpleHTTPRequestHandler):
                 while True:
                     time.sleep(15)
                     with lock:
-                        ping = f": keepalive
-
-".encode('utf-8')
-                        self.wfile.write(ping)
-                        self.wfile.flush()
+                        if self.wfile in listeners:
+                            self.wfile.write(b": ping\n\n")
+                            self.wfile.flush()
             except Exception:
                 with lock:
                     if self.wfile in listeners:
@@ -98,11 +105,10 @@ class ScoreboardHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Cache-Control', 'no-cache')
             self.end_headers()
             with lock:
-                payload = json.dumps(gameState).encode('utf-8')
-            self.wfile.write(payload)
+                body = json.dumps(gameState).encode('utf-8')
+            self.wfile.write(body)
             return
 
         return super().do_GET()
@@ -118,12 +124,13 @@ class ScoreboardHandler(http.server.SimpleHTTPRequestHandler):
                     data = json.loads(post_data.decode('utf-8'))
                     if 'state' in data:
                         gameState.update(data['state'])
+                    elif 'action' in data:
+                        pass
                 except Exception as e:
-                    pass
+                    print("Error parsing POST json:", e)
 
-                broadcast_payload = b"data: " + json.dumps({'type': 'update', 'state': gameState}).encode('utf-8') + b"
-
-"
+                payload = json.dumps({'type': 'update', 'state': gameState}).encode('utf-8')
+                broadcast_payload = b"data: " + payload + b"\n\n"
                 dead = []
                 for w in listeners:
                     try:
@@ -149,17 +156,16 @@ class ThreadingTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     allow_reuse_address = True
 
 if __name__ == '__main__':
+    t = threading.Thread(target=timer_thread_fn, daemon=True)
+    t.start()
+    
     print("=" * 60)
-    print("   TABELLONE SEGNAPUNTI BASKETBALL FIBA - SERVER CLOUD & LOCALE")
-    print("=" * 60)
-    print(f" Server avviato con successo sulla porta {PORT}")
-    print(" Accesso Spettatori: /#display")
-    print(" Accesso Admin:      /#admin (Password: 1234)")
+    print("   TABELLONE SEGNAPUNTI BASKETBALL FIBA - SERVER OK")
+    print(f"   Porta: {PORT}")
     print("=" * 60)
 
     with ThreadingTCPServer(("0.0.0.0", PORT), ScoreboardHandler) as httpd:
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print("
-Server arrestato.")
+            print("\nServer arrestato.")
