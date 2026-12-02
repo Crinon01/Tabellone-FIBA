@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: tabellone-fiba
+    env: python
+    buildCommand: ""
+    startCommand: "python server.py"
